@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quite Rust - Русский Rust Сервер</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(to bottom right, #0f172a, #1e293b, #0f172a);
+            color: #ffffff;
+            min-height: 100vh;
+        }
+
+        @keyframes float-slow { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-30px); } }
+        @keyframes pulse-slow { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.8; } }
+        @keyframes pulse-glow { 0%, 100% { opacity: 0.4; box-shadow: 0 0 5px rgba(200, 200, 200, 0.2); } 50% { opacity: 1; box-shadow: 0 0 20px rgba(200, 200, 200, 0.5); } }
+        @keyframes float-reverse { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(30px); } }
+        @keyframes wobble { 0%, 100% { transform: translateX(0) rotate(0deg); } 25% { transform: translateX(-10px) rotate(-1deg); } 50% { transform: translateX(0) rotate(0deg); } 75% { transform: translateX(10px) rotate(1deg); } }
+        @keyframes glow { 0%, 100% { box-shadow: 0 0 5px rgba(200, 200, 200, 0.1); } 50% { box-shadow: 0 0 25px rgba(200, 200, 200, 0.4); } }
+        @keyframes shimmer { 0% { background-position: -1000px 0; } 100% { background-position: 1000px 0; } }
+        @keyframes slide-down { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes slide-up { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes scale-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes bounce-in { 0% { transform: scale(0); opacity: 0; } 50% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes border-glow { 0%, 100% { border-color: rgba(200, 200, 200, 0.2); } 50% { border-color: rgba(200, 200, 200, 0.6); box-shadow: 0 0 30px rgba(200, 200, 200, 0.3); } }
+        @keyframes wave { 0%, 100% { transform: translateX(0) translateY(0); } 25% { transform: translateX(5px) translateY(-5px); } 50% { transform: translateX(0) translateY(0); } 75% { transform: translateX(-5px) translateY(5px); } }
+        @keyframes scan { 0% { opacity: 0; } 50% { opacity: 0.03; } 100% { opacity: 0; } }
+        @keyframes neon-flicker { 0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { text-shadow: 0 0 10px rgba(200, 200, 200, 0.5), 0 0 20px rgba(200, 200, 200, 0.3); } }
+
+        .float-slow { animation: float-slow 8s ease-in-out infinite; }
+        .pulse-slow { animation: pulse-slow 4s ease-in-out infinite; }
+        .pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
+        .float-reverse { animation: float-reverse 7s ease-in-out infinite; }
+        .wobble { animation: wobble 4s ease-in-out infinite; }
+        .glow-animation { animation: glow 4s ease-in-out infinite; }
+        .shimmer { animation: shimmer 3s infinite; background-size: 1000px 100%; }
+        .slide-down { animation: slide-down 0.8s ease-out forwards; }
+        .slide-up { animation: slide-up 0.8s ease-out forwards; }
+        .scale-pulse { animation: scale-pulse 2s ease-in-out infinite; }
+        .bounce-in { animation: bounce-in 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards; }
+        .border-glow { animation: border-glow 3s ease-in-out infinite; }
+        .wave { animation: wave 3s ease-in-out infinite; }
+        .neon { animation: neon-flicker 0.15s infinite; }
+
+        .stagger-1 { animation-delay: 0.1s; }
+        .stagger-2 { animation-delay: 0.2s; }
+        .stagger-3 { animation-delay: 0.3s; }
+
+        .hover-lift { transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .hover-lift:hover { transform: translateY(-10px); }
+
+        /* HEADER */
+        .header {
+            display: none;
+            border-bottom: 1px solid rgba(100, 116, 139, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .header.visible { display: block; }
+
+        .accent-line { height: 1px; background: linear-gradient(90deg, rgba(200, 200, 200, 0), rgba(200, 200, 200, 0.4), rgba(200, 200, 200, 0)); }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 96px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 10px 15px;
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 8px;
+            border: 1px solid rgba(107, 114, 128, 0.3);
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid rgba(147, 51, 234, 0.5);
+        }
+
+        .user-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #4ade80;
+        }
+
+        .steam-login-btn {
+            background: linear-gradient(135deg, #1b3a5f 0%, #0d1b2a 100%);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+
+        .steam-login-btn:hover {
+            background: linear-gradient(135deg, #1e4a7a 0%, #102840 100%);
+            border-color: rgba(59, 130, 246, 0.6);
+        }
+
+        .logout-btn {
+            background: rgba(220, 38, 38, 0.5);
+            border: 1px solid rgba(220, 38, 38, 0.3);
+            color: #fca5a5;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: rgba(220, 38, 38, 0.8);
+        }
+
+        .logo { font-size: 28px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+        .logo:hover { text-shadow: 0 0 20px rgba(200, 200, 200, 0.4); }
+
+        .nav { display: flex; gap: 30px; align-items: center; flex-wrap: wrap; }
+
+        .nav-button {
+            background: transparent;
+            border: none;
+            color: #9ca3af;
+            cursor: pointer;
+            font-size: 12px;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 2px;
+            transition: color 0.3s;
+            border-bottom: 4px solid transparent;
+            padding-bottom: 24px;
+        }
+
+        .nav-button:hover, .nav-button.active { color: #fff; }
+        .nav-button.active { border-bottom-color: #9333ea; }
+
+        .admin-btn {
+            background: rgba(107, 114, 128, 0.5);
+            border: 1px solid rgba(107, 114, 128, 0.3);
+            color: #d1d5db;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            text-transform: uppercase;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .admin-btn:hover { background: rgba(107, 114, 128, 0.7); }
+        .admin-btn.active { background: rgba(220, 38, 38, 0.5); color: #fca5a5; }
+
+        /* PAGES */
+        .page { display: none; position: relative; }
+        .page.active { display: block; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        /* HOME PAGE */
+        #home {
+            min-height: 100vh;
+            display: none !important;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            visibility: hidden;
+        }
+
+        #home.active { display: flex !important; visibility: visible; z-index: 0; }
+
+        .blobs { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            mix-blend-mode: multiply;
+            filter: blur(60px);
+            opacity: 0.05;
+        }
+
+        .blob1 { width: 384px; height: 384px; top: 0; left: 25%; background: #4b5563; }
+        .blob2 { width: 384px; height: 384px; bottom: 0; right: 25%; background: #475569; }
+        .blob3 { width: 288px; height: 288px; top: 33%; right: 0; background: #475569; }
+
+        .scanline-overlay {
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0px, rgba(255, 255, 255, 0.05) 1px, transparent 1px, transparent 2px);
+            pointer-events: none;
+            z-index: 5;
+            animation: scan 8s infinite;
+        }
+
+        .corner-accent {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            pointer-events: none;
+        }
+
+        .corner-accent.top-left { top: 0; left: 0; border-top: 2px solid rgba(200, 200, 200, 0.3); border-left: 2px solid rgba(200, 200, 200, 0.3); }
+        .corner-accent.top-right { top: 0; right: 0; border-top: 2px solid rgba(200, 200, 200, 0.3); border-right: 2px solid rgba(200, 200, 200, 0.3); }
+        .corner-accent.bottom-left { bottom: 0; left: 0; border-bottom: 2px solid rgba(200, 200, 200, 0.3); border-left: 2px solid rgba(200, 200, 200, 0.3); }
+        .corner-accent.bottom-right { bottom: 0; right: 0; border-bottom: 2px solid rgba(200, 200, 200, 0.3); border-right: 2px solid rgba(200, 200, 200, 0.3); }
+
+        .geometric-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 0;
+            height: 160px;
+        }
+
+        .geo-shapes { display: flex; justify-content: space-around; align-items: center; padding: 20px 40px; height: 140px; }
+
+        .geo-box { width: 80px; height: 80px; border: 1px solid rgba(107, 114, 128, 0.3); border-radius: 8px; }
+        .geo-box.rotated { transform: rotate(-45deg); }
+        .geo-box.rotated2 { transform: rotate(45deg); }
+
+        .geo-line { width: 1px; height: 128px; background: linear-gradient(180deg, rgba(200, 200, 200, 0), rgba(200, 200, 200, 0.4), rgba(200, 200, 200, 0)); }
+
+        .geo-circle { width: 64px; height: 64px; border: 1px solid rgba(107, 114, 128, 0.2); border-radius: 50%; }
+
+        .home-hero {
+            text-align: center;
+            position: relative;
+            z-index: 10;
+            padding: 40px 20px;
+        }
+
+        .hero-title { font-size: 80px; font-weight: bold; margin-bottom: 30px; text-shadow: 0 0 30px rgba(200, 200, 200, 0.2); line-height: 1; }
+        .hero-title span { display: inline-block; transition: all 0.3s; }
+        .hero-title span:hover { text-shadow: 0 0 30px rgba(200, 200, 200, 0.6); transform: scale(1.05); }
+
+        .decoration-line { display: flex; justify-content: center; gap: 16px; margin: 30px 0; align-items: center; }
+        .line { width: 48px; height: 1px; background: linear-gradient(90deg, rgba(200, 200, 200, 0), rgba(200, 200, 200, 0.5), rgba(200, 200, 200, 0)); }
+        .decoration-box { width: 32px; height: 32px; border: 1px solid rgba(107, 114, 128, 0.4); border-radius: 4px; }
+
+        .hero-subtitle { font-size: 18px; color: #9ca3af; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; }
+        .hero-desc { font-size: 20px; color: #d1d5db; font-weight: 300; margin-bottom: 40px; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            margin-bottom: 60px;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .stat-card {
+            background: rgba(30, 41, 59, 0.3);
+            border: 1px solid rgba(107, 114, 128, 0.4);
+            padding: 30px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            background: rgba(30, 41, 59, 0.6);
+            border-color: rgba(107, 114, 128, 0.8);
+            transform: translateY(-10px);
+        }
+
+        .stat-number { font-size: 32px; font-weight: bold; margin-bottom: 10px; }
+        .stat-label { font-size: 12px; text-transform: uppercase; color: #6b7280; letter-spacing: 2px; }
+
+        .cta-button {
+            display: inline-block;
+            background: linear-gradient(135deg, #374151 0%, #1f2937 100%);
+            border: 1px solid rgba(107, 114, 128, 0.5);
+            color: #fff;
+            padding: 18px 50px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-button::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.5s;
+        }
+
+        .cta-button:hover {
+            background: linear-gradient(135deg, #475569 0%, #334155 100%);
+            transform: scale(1.05);
+            border-color: rgba(239, 68, 68, 0.5);
+        }
+
+        .cta-button:hover::before { transform: translateX(100%); }
+
+        .floating-particles { position: absolute; z-index: 0; }
+        .particle { position: absolute; background: rgba(107, 114, 128, 0.3); border-radius: 50%; }
+
+        /* CONTENT PAGES */
+        #content-pages { display: none; }
+        #content-pages.visible { display: block; }
+
+        .forum-container, .skins-container { display: grid; grid-template-columns: 350px 1fr; gap: 40px; margin: 40px 0; }
+
+        .forum-form, .skins-form {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(107, 114, 128, 0.4);
+            padding: 30px;
+            border-radius: 12px;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .form-title { font-size: 20px; font-weight: bold; margin-bottom: 20px; color: #fff; }
+        .form-group { margin-bottom: 20px; display: flex; flex-direction: column; }
+        .form-label { font-size: 12px; color: #9ca3af; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+
+        .form-input, .form-textarea {
+            background: rgba(55, 65, 81, 0.3);
+            border: 1px solid rgba(107, 114, 128, 0.5);
+            color: #fff;
+            padding: 12px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: rgba(107, 114, 128, 0.8);
+            background: rgba(55, 65, 81, 0.5);
+        }
+
+        .form-textarea { resize: vertical; min-height: 100px; }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            border: none;
+            color: #fff;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: all 0.3s;
+        }
+
+        .submit-btn:hover { transform: scale(1.02); }
+
+        .messages-list { display: flex; flex-direction: column; gap: 20px; }
+
+        .message-card, .map-card, .skin-card {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(107, 114, 128, 0.4);
+            padding: 20px;
+            border-radius: 12px;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        .message-card:hover, .map-card:hover { background: rgba(30, 41, 59, 1); border-color: rgba(107, 114, 128, 0.6); transform: translateY(-5px); }
+
+        .message-author { font-weight: bold; color: #fff; font-size: 16px; margin-bottom: 8px; }
+        .message-text { color: #d1d5db; margin-bottom: 12px; line-height: 1.6; }
+        .message-time { font-size: 12px; color: #6b7280; }
+
+        .delete-btn { background: rgba(220, 38, 38, 0.5); border: none; color: #fca5a5; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; transition: all 0.3s; float: right; }
+        .delete-btn:hover { background: rgba(220, 38, 38, 0.8); }
+
+        .maps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 30px; margin: 40px 0; }
+
+        .map-image { width: 100%; height: 160px; background: linear-gradient(135deg, #374151 0%, #1f2937 100%); display: flex; align-items: center; justify-content: center; color: #9ca3af; }
+        .map-content { padding: 20px; }
+        .map-name { font-size: 18px; font-weight: bold; margin-bottom: 8px; }
+        .map-size { font-size: 13px; color: #9ca3af; margin-bottom: 15px; }
+
+        .vote-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            color: #fff;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 12px;
+            transition: all 0.3s;
+        }
+
+        .vote-btn:hover { transform: scale(1.02); }
+        .vote-btn:disabled { opacity: 0.5; cursor: not-allowed; background: #374151; }
+
+        .vote-count { text-align: center; background: rgba(16, 185, 129, 0.2); padding: 12px; border-radius: 6px; color: #4ade80; font-weight: bold; }
+
+        .skins-list { display: flex; flex-direction: column; gap: 20px; }
+
+        .skin-card { position: relative; }
+        .skin-card.pending { border-color: rgba(217, 119, 6, 0.5); }
+        .skin-card.approved { border-color: rgba(34, 197, 94, 0.5); }
+        .skin-card.rejected { border-color: rgba(220, 38, 38, 0.5); }
+
+        .skin-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px; }
+        .skin-username { font-weight: bold; color: #fff; }
+        .skin-status { font-size: 11px; text-transform: uppercase; padding: 4px 10px; border-radius: 4px; font-weight: bold; }
+
+        .status-pending { background: rgba(217, 119, 6, 0.3); color: #f59e0b; }
+        .status-approved { background: rgba(34, 197, 94, 0.3); color: #4ade80; }
+        .status-rejected { background: rgba(220, 38, 38, 0.3); color: #f87171; }
+
+        .skin-link { font-size: 13px; color: #9ca3af; word-break: break-all; margin-bottom: 12px; display: block; }
+
+        .admin-controls { display: flex; gap: 8px; margin-bottom: 12px; }
+        .admin-controls button { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; transition: all 0.3s; }
+
+        .approve-btn { background: rgba(34, 197, 94, 0.5); color: #4ade80; }
+        .approve-btn:hover { background: rgba(34, 197, 94, 0.8); }
+
+        .reject-btn { background: rgba(220, 38, 38, 0.5); color: #f87171; }
+        .reject-btn:hover { background: rgba(220, 38, 38, 0.8); }
+
+        /* RULES PAGE */
+        .rules-container { margin: 40px 0; }
+        .rules-section { margin-bottom: 30px; }
+        .rule-item { background: rgba(30, 41, 59, 0.8); border-left: 4px solid #9333ea; padding: 20px; margin-bottom: 15px; border-radius: 8px; }
+        .rule-num { font-weight: bold; color: #9333ea; margin-bottom: 8px; font-size: 14px; }
+        .rule-text { color: #d1d5db; margin-bottom: 10px; line-height: 1.6; }
+        .rule-penalty { background: rgba(55, 65, 81, 0.3); padding: 10px; border-radius: 6px; font-size: 13px; color: #f87171; }
+
+        /* MODAL */
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: rgba(30, 41, 59, 0.95);
+            border: 1px solid rgba(107, 114, 128, 0.4);
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 90%;
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-title { font-size: 20px; font-weight: bold; margin-bottom: 20px; }
+
+        .modal-buttons { display: flex; gap: 12px; margin-top: 20px; }
+        .modal-buttons button { flex: 1; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: all 0.3s; }
+
+        .btn-ok { background: rgba(34, 197, 94, 0.5); color: #4ade80; }
+        .btn-ok:hover { background: rgba(34, 197, 94, 0.8); }
+
+        .btn-cancel { background: rgba(107, 114, 128, 0.5); color: #d1d5db; }
+        .btn-cancel:hover { background: rgba(107, 114, 128, 0.8); }
+
+        .alert { padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; animation: slideDown 0.3s ease; }
+
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .alert-success { background: rgba(34, 197, 94, 0.2); border: 1px solid rgba(34, 197, 94, 0.5); color: #4ade80; }
+        .alert-error { background: rgba(220, 38, 38, 0.2); border: 1px solid rgba(220, 38, 38, 0.5); color: #f87171; }
+
+        h2 { font-size: 28px; margin-bottom: 30px; }
+        h3 { margin-bottom: 20px; }
+
+        .social-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin: 40px 0; }
+        .social-link { background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(107, 114, 128, 0.4); padding: 25px; border-radius: 12px; text-align: center; text-decoration: none; color: inherit; transition: all 0.3s; cursor: pointer; }
+        .social-link:hover { background: rgba(30, 41, 59, 1); transform: translateY(-5px); border-color: rgba(107, 114, 128, 0.8); }
+        .social-icon { font-size: 40px; margin-bottom: 15px; }
+        .social-title { font-weight: bold; margin-bottom: 8px; }
+        .social-desc { font-size: 13px; color: #9ca3af; }
+
+        @media (max-width: 768px) {
+            .forum-container, .skins-container { grid-template-columns: 1fr; }
+            .forum-form, .skins-form { position: static; }
+            .hero-title { font-size: 48px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .nav { gap: 15px; }
+            .nav-button { font-size: 11px; padding-bottom: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER (скрыт на главной) -->
+    <div class="header" id="header">
+        <div class="accent-line"></div>
+        <div class="header-content">
+            <div class="logo" onclick="app.showHome()">Quite Rust</div>
+            <div class="nav">
+                <button class="nav-button" onclick="app.showPage('about')">О сервере</button>
+                <button class="nav-button" onclick="app.showPage('forum')">Форум</button>
+                <button class="nav-button" onclick="app.showPage('maps')">Карты</button>
+                <button class="nav-button" onclick="app.showPage('skins')">Скины</button>
+                <button class="nav-button" onclick="app.showPage('rules')">Правила</button>
+            </div>
+            <div id="authContainer" style="display: flex; gap: 10px; align-items: center;">
+                <div id="userInfo" style="display: none;" class="user-info">
+                    <span id="userName" class="user-name"></span>
+                    <button class="logout-btn" onclick="app.logout()">Выход</button>
+                </div>
+                <button class="steam-login-btn" id="steamLoginBtn" onclick="app.showSteamLogin()">🎮 Steam Login</button>
+                <button class="admin-btn" id="adminBtn" onclick="app.toggleAdmin()">Админ</button>
+            </div>
+        </div>
+        <div class="accent-line"></div>
+    </div>
+
+    <!-- HOME PAGE (только при первой загрузке) -->
+    <div id="home-container">
+        <div class="page active" id="home">
+            <div class="blobs">
+                <div class="blob blob1 float-slow"></div>
+                <div class="blob blob2 pulse-slow"></div>
+                <div class="blob blob3 float-reverse"></div>
+            </div>
+            <div class="scanline-overlay"></div>
+
+            <div class="geometric-top">
+                <div class="accent-line"></div>
+                <div class="geo-shapes">
+                    <div class="geo-box rotated border-glow"></div>
+                    <div class="geo-line"></div>
+                    <div class="geo-circle pulse-glow"></div>
+                    <div class="geo-line"></div>
+                    <div class="geo-box rotated2 border-glow"></div>
+                </div>
+                <div class="accent-line" style="margin-top: 16px;"></div>
+            </div>
+
+            <div class="home-hero">
+                <div class="decoration-line slide-down">
+                    <div class="line shimmer"></div>
+                    <div style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 2px;" class="neon">добро пожаловать</div>
+                    <div class="line shimmer"></div>
+                </div>
+
+                <div style="position: relative; margin-bottom: 30px;">
+                    <div style="position: absolute; top: -80px; left: 50%; transform: translateX(-50%); width: 256px; height: 256px; background: #4b5563; border-radius: 50%; mix-blend-mode: multiply; filter: blur(60px); opacity: 0.1; animation: pulse-slow 4s ease-in-out infinite;"></div>
+                    <h1 class="hero-title slide-down stagger-1">
+                        <span class="hover-glow">Quite</span><br>
+                        <span class="hover-glow scale-pulse">Rust</span>
+                    </h1>
+                </div>
+
+                <div class="decoration-line slide-up stagger-1">
+                    <div class="line shimmer"></div>
+                    <div class="decoration-box wobble"></div>
+                    <div class="line shimmer"></div>
+                </div>
+
+                <p class="hero-subtitle">Русский Rust сервер</p>
+                <p class="hero-desc">Лучший выбор для опытных игроков</p>
+
+                <div class="stats-grid">
+                    <div class="stat-card slide-up stagger-1 hover-lift border-glow">
+                        <div class="stat-number scale-pulse">100</div>
+                        <div class="stat-label">Max Players</div>
+                    </div>
+                    <div class="stat-card slide-up stagger-2 hover-lift border-glow">
+                        <div class="stat-number pulse-slow">24/7</div>
+                        <div class="stat-label">Online</div>
+                    </div>
+                    <div class="stat-card slide-up stagger-3 hover-lift border-glow">
+                        <div class="stat-number wave">RUS</div>
+                        <div class="stat-label">Region</div>
+                    </div>
+                </div>
+
+                <button class="cta-button bounce-in" onclick="app.joinServer()">
+                    <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; color: #9ca3af;">Присоединиться</div>
+                    <div style="font-size: 20px; font-weight: bold; color: #fff; letter-spacing: 1px;">Quite Rust</div>
+                    <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 2px; margin-top: 8px; color: #6b7280;">Нажми и начни играть</div>
+                </button>
+            </div>
+
+            <div class="corner-accent top-left"></div>
+            <div class="corner-accent top-right"></div>
+            <div class="corner-accent bottom-left"></div>
+            <div class="corner-accent bottom-right"></div>
+
+            <div class="floating-particles">
+                <div class="particle pulse-glow float-slow" style="top: 25%; left: 40px; width: 8px; height: 8px;"></div>
+                <div class="particle pulse-glow float-reverse" style="top: 50%; right: 80px; width: 6px; height: 6px;"></div>
+                <div class="particle pulse-glow float-slow stagger-3" style="bottom: 25%; left: 33%; width: 8px; height: 8px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENT PAGES -->
+    <div id="content-pages" style="display: none;">
+        <!-- ABOUT PAGE -->
+        <div class="page" id="about">
+            <div class="container">
+                <h2>О Сервере</h2>
+                <div class="message-card" style="padding: 30px; margin-bottom: 40px;">
+                    <h3 style="margin-bottom: 20px;">Почему выбирают Quite Rust:</h3>
+                    <ul style="list-style: none; space-y: 15px;">
+                        <li style="margin-bottom: 15px; display: flex; gap: 15px;">
+                            <span style="color: #4ade80; font-weight: bold; flex-shrink: 0;">✓</span>
+                            <span>Нет лагов — плавная игра 24/7</span>
+                        </li>
+                        <li style="margin-bottom: 15px; display: flex; gap: 15px;">
+                            <span style="color: #4ade80; font-weight: bold; flex-shrink: 0;">✓</span>
+                            <span>Бесплатные скины для каждого игрока</span>
+                        </li>
+                        <li style="margin-bottom: 15px; display: flex; gap: 15px;">
+                            <span style="color: #4ade80; font-weight: bold; flex-shrink: 0;">✓</span>
+                            <span>Активная администрация</span>
+                        </li>
+                        <li style="margin-bottom: 15px; display: flex; gap: 15px;">
+                            <span style="color: #4ade80; font-weight: bold; flex-shrink: 0;">✓</span>
+                            <span>Отсутствуют плагины, которые мешают ванильности</span>
+                        </li>
+                        <li style="margin-bottom: 15px; display: flex; gap: 15px;">
+                            <span style="color: #4ade80; font-weight: bold; flex-shrink: 0;">✓</span>
+                            <span>Все команды по делу: /help /report /pop /time /skin</span>
+                        </li>
+                        <li style="margin-bottom: 15px; display: flex; gap: 15px;">
+                            <span style="color: #4ade80; font-weight: bold; flex-shrink: 0;">✓</span>
+                            <span>Переработчики и дроны во всех мирных зонах</span>
+                        </li>
+                        <li style="display: flex; gap: 15px;">
+                            <span style="color: #4ade80; font-weight: bold; flex-shrink: 0;">✓</span>
+                            <span>Быстрый крафт и ускоренные печи</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <h3>Ссылки и Контакты</h3>
+                <div class="social-links">
+                    <a href="steam://connect/185.189.255.239:35400" target="_blank" class="social-link slide-up stagger-1">
+                        <div class="social-icon">🎮</div>
+                        <div class="social-title">Connect</div>
+                        <div class="social-desc">185.189.255.239:35400</div>
+                    </a>
+                    <a href="https://discord.gg/gGFHVe7NEc" target="_blank" class="social-link slide-up stagger-2">
+                        <div class="social-icon">💬</div>
+                        <div class="social-title">Discord</div>
+                        <div class="social-desc">Присоединись к сообществу</div>
+                    </a>
+                    <a href="https://www.youtube.com/@QuiteRust" target="_blank" class="social-link slide-up stagger-3">
+                        <div class="social-icon">▶️</div>
+                        <div class="social-title">YouTube</div>
+                        <div class="social-desc">Смотри контент и гайды</div>
+                    </a>
+                    <a href="https://quiterust.gamestores.app/" target="_blank" class="social-link slide-up stagger-1">
+                        <div class="social-icon">🛒</div>
+                        <div class="social-title">Магазин</div>
+                        <div class="social-desc">GameStores.App</div>
+                    </a>
+                    <a href="https://funpay.com/users/10349352/" target="_blank" class="social-link slide-up stagger-2">
+                        <div class="social-icon">❤️</div>
+                        <div class="social-title">Поддержи</div>
+                        <div class="social-desc">FunPay</div>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- FORUM PAGE -->
+        <div class="page" id="forum">
+            <div class="container">
+                <h2>Форум</h2>
+                <div id="forumAlerts"></div>
+
+                <!-- LOGIN REQUIRED MESSAGE -->
+                <div id="forumLoginRequired">
+                    <div class="message-card" style="padding: 30px; margin-bottom: 40px; background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.5); text-align: center;">
+                        <p style="color: #60a5fa;">
+                            🎮 <strong>Войдите через Steam</strong> чтобы писать сообщения в форуме
+                        </p>
+                        <button class="steam-login-btn" style="margin-top: 15px;" onclick="app.showSteamLogin()">🎮 Steam Login</button>
+                    </div>
+                </div>
+
+                <div class="forum-container" id="forumContent" style="display: none;">
+                    <div class="forum-form">
+                        <h3 class="form-title neon">Написать сообщение</h3>
+                        <div class="form-group">
+                            <label class="form-label">Ваш ник</label>
+                            <input type="text" class="form-input" id="forumNickDisplay" placeholder="" readonly style="background: rgba(55, 65, 81, 0.5); cursor: default;">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Сообщение</label>
+                            <textarea class="form-textarea" id="forumMessage" placeholder="Напиши сообщение..."></textarea>
+                        </div>
+                        <button class="submit-btn" onclick="app.addMessage()">Отправить</button>
+                    </div>
+                    <div>
+                        <h3>Сообщения (<span id="forumCount">0</span>)</h3>
+                        <div class="messages-list" id="forumMessages"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAPS PAGE -->
+        <div class="page" id="maps">
+            <div class="container">
+                <h2>Карты</h2>
+                <div id="mapsAlerts"></div>
+
+                <!-- LOGIN REQUIRED MESSAGE -->
+                <div id="mapsLoginRequired" style="display: none;">
+                    <div class="message-card" style="padding: 30px; margin-bottom: 40px; background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.5);">
+                        <p style="text-align: center; color: #60a5fa;">
+                            🎮 <strong>Войдите через Steam</strong> чтобы добавлять карты и голосовать
+                        </p>
+                    </div>
+                </div>
+
+                <!-- ADMIN FORM -->
+                <div id="adminMapsForm" style="display: none;">
+                    <div class="message-card" style="padding: 30px; margin-bottom: 40px;">
+                        <h3 style="margin-bottom: 20px;">Добавить карту</h3>
+                        <div class="form-group">
+                            <label class="form-label">Название карты</label>
+                            <input type="text" class="form-input" id="mapName" placeholder="Например: Procedural">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Размер карты</label>
+                            <input type="text" class="form-input" id="mapSize" placeholder="Например: 4000">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Изображение карты</label>
+                            <input type="file" class="form-input" id="mapImage" accept="image/*">
+                        </div>
+                        <button class="submit-btn" onclick="app.addMap()">Добавить карту</button>
+                    </div>
+                </div>
+
+                <h3>Доступные Карты (<span id="mapsCount">0</span>)</h3>
+                <div class="maps-grid" id="mapsList"></div>
+            </div>
+        </div>
+
+        <!-- SKINS PAGE -->
+        <div class="page" id="skins">
+            <div class="container">
+                <h2>Скины</h2>
+                <div id="skinsAlerts"></div>
+                <div class="skins-container">
+                    <div class="skins-form">
+                        <h3 class="form-title neon">Добавить скин</h3>
+                        <div class="form-group">
+                            <label class="form-label">Ваше имя</label>
+                            <input type="text" class="form-input" id="skinUsername" placeholder="Ник в Steam">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Ссылка на скин</label>
+                            <input type="url" class="form-input" id="skinLink" placeholder="https://steamcommunity.com/...">
+                        </div>
+                        <button class="submit-btn" onclick="app.addSkin()">Отправить</button>
+                    </div>
+                    <div>
+                        <h3>Все скины (<span id="skinsCount">0</span>)</h3>
+                        <div class="skins-list" id="skinsList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RULES PAGE -->
+        <div class="page" id="rules">
+            <div class="container">
+                <h2>Правила Сервера</h2>
+                <div class="message-card" style="padding: 20px; margin-bottom: 30px; background: rgba(220, 38, 38, 0.2); border-color: rgba(220, 38, 38, 0.5);">
+                    <p><strong style="color: #f87171;">⚠️ ВНИМАНИЕ:</strong> Заходя на сервер, вы соглашаетесь с правилами. Незнание не освобождает от ответственности.</p>
+                </div>
+
+                <div class="rules-container">
+                    <div class="rules-section">
+                        <h3>Использование читов</h3>
+                        <div class="rule-item">
+                            <div class="rule-num">1.1</div>
+                            <div class="rule-text">Запрещено использование любых модификаций игры, дающих преимущество: читы, скрипты, макросы, радары.</div>
+                            <div class="rule-penalty">Наказание: Бан навсегда по HWID</div>
+                        </div>
+                        <div class="rule-item">
+                            <div class="rule-num">1.2</div>
+                            <div class="rule-text">Запрещена игра в одной команде с читером. Если тиммейт отлетел за читы — банится вся команда.</div>
+                            <div class="rule-penalty">Наказание: Бан от 30 дней до Навсегда</div>
+                        </div>
+                    </div>
+
+                    <div class="rules-section">
+                        <h3>Обход банов</h3>
+                        <div class="rule-item">
+                            <div class="rule-num">3.1</div>
+                            <div class="rule-text">Запрещен обход активного бана (создание нового аккаунта, смена IP, использование VPN).</div>
+                            <div class="rule-penalty">Наказание: Бан навсегда всех аккаунтов</div>
+                        </div>
+                    </div>
+
+                    <div class="rules-section">
+                        <h3>Игровой процесс</h3>
+                        <div class="rule-item">
+                            <div class="rule-num">4.1</div>
+                            <div class="rule-text">Запрещено превышение лимита команды. Запрещен альянс между разными базами.</div>
+                            <div class="rule-penalty">Наказание: Бан 3-7 дней</div>
+                        </div>
+                        <div class="rule-item">
+                            <div class="rule-num">4.2</div>
+                            <div class="rule-text">Запрещено намеренное использование багов игры и сторонних программ для изменения графики.</div>
+                            <div class="rule-penalty">Наказание: Бан от 3 дней до Навсегда</div>
+                        </div>
+                    </div>
+
+                    <div class="rules-section">
+                        <h3>Чат и поведение</h3>
+                        <div class="rule-item">
+                            <div class="rule-num">5.1</div>
+                            <div class="rule-text">Запрещено оскорбление администрации. Критика должна быть конструктивной и в тикетах.</div>
+                            <div class="rule-penalty">Наказание: Мут на 24 часа / Бан на 3 дня</div>
+                        </div>
+                        <div class="rule-item">
+                            <div class="rule-num">5.3</div>
+                            <div class="rule-text">Запрещена реклама других серверов, Discord-ссылок или сторонних сайтов.</div>
+                            <div class="rule-penalty">Наказание: Бан навсегда</div>
+                        </div>
+                        <div class="rule-item">
+                            <div class="rule-num">5.4</div>
+                            <div class="rule-text">Запрещен спам, флуд, капс и разжигание межнациональной розни.</div>
+                            <div class="rule-penalty">Наказание: Мут от 1 до 12 часов</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEAM LOGIN MODAL -->
+    <div class="modal" id="steamModal">
+        <div class="modal-content">
+            <div class="modal-title">🎮 Вход через Steam</div>
+            <div class="form-group">
+                <label class="form-label">Steam ID 64</label>
+                <input type="text" class="form-input" id="steamId" placeholder="Пример: 76561198XXXXXXXXX" onkeypress="if(event.key==='Enter') app.loginSteam()">
+            </div>
+            <p style="font-size: 12px; color: #9ca3af; margin-bottom: 15px;">
+                Как найти Steam ID: https://steamid.io/
+            </p>
+            <div class="modal-buttons">
+                <button class="btn-ok" onclick="app.loginSteam()">Войти</button>
+                <button class="btn-cancel" onclick="app.closeSteamModal()">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN PASSWORD MODAL -->
+    <div class="modal" id="adminModal">
+        <div class="modal-content">
+            <div class="modal-title">Вход админа</div>
+            <div class="form-group">
+                <input type="password" class="form-input" id="adminPassword" placeholder="Пароль" onkeypress="if(event.key==='Enter') app.checkAdmin()">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn-ok" onclick="app.checkAdmin()">Вход</button>
+                <button class="btn-cancel" onclick="app.closeAdminModal()">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_PASSWORD = '12345';
+
+        const app = {
+            isAdmin: false,
+            votedMaps: new Set(JSON.parse(localStorage.getItem('votedMaps') || '[]')),
+            currentUser: null,
+
+            initData() {
+                if (!localStorage.getItem('forum')) localStorage.setItem('forum', JSON.stringify([]));
+                if (!localStorage.getItem('maps')) localStorage.setItem('maps', JSON.stringify([
+                    { id: 1, name: 'Procedural', size: '4000', votes: 15 },
+                    { id: 2, name: 'Barren', size: '3000', votes: 8 },
+                    { id: 3, name: 'Hapis', size: '2000', votes: 12 },
+                ]));
+                if (!localStorage.getItem('skins')) localStorage.setItem('skins', JSON.stringify([]));
+            },
+
+            init() {
+                this.initData();
+                this.loadForum();
+                this.loadMaps();
+                this.loadSkins();
+                this.loadUserProfile();
+            },
+
+            loadUserProfile() {
+                const steamId = localStorage.getItem('steamId');
+                const steamNick = localStorage.getItem('steamNick');
+
+                if (steamId && steamNick) {
+                    this.currentUser = { steamId, steamNick };
+                    this.updateUserUI();
+                }
+            },
+
+            showSteamLogin() {
+                document.getElementById('steamModal').classList.add('active');
+                document.getElementById('steamId').focus();
+            },
+
+            closeSteamModal() {
+                document.getElementById('steamModal').classList.remove('active');
+                document.getElementById('steamId').value = '';
+            },
+
+            loginSteam() {
+                const steamId = document.getElementById('steamId').value.trim();
+
+                if (!steamId || steamId.length < 15) {
+                    this.showAlert('forumAlerts', 'Неверный Steam ID (должен быть 17 цифр)', 'error');
+                    return;
+                }
+
+                if (!/^\d{17}$/.test(steamId)) {
+                    this.showAlert('forumAlerts', 'Steam ID должен состоять из 17 цифр', 'error');
+                    return;
+                }
+
+                // Сохранить в localStorage
+                localStorage.setItem('steamId', steamId);
+                localStorage.setItem('steamNick', 'Steam User #' + steamId.slice(-6));
+
+                this.currentUser = {
+                    steamId: steamId,
+                    steamNick: 'Steam User #' + steamId.slice(-6)
+                };
+
+                this.updateUserUI();
+                this.closeSteamModal();
+                this.loadForum();
+                this.loadMaps();
+                this.showAlert('forumAlerts', 'Вы успешно вошли!', 'success');
+            },
+
+            updateUserUI() {
+                if (this.currentUser) {
+                    document.getElementById('userInfo').style.display = 'flex';
+                    document.getElementById('steamLoginBtn').style.display = 'none';
+                    document.getElementById('userName').textContent = this.currentUser.steamNick;
+                } else {
+                    document.getElementById('userInfo').style.display = 'none';
+                    document.getElementById('steamLoginBtn').style.display = 'inline-block';
+                }
+            },
+
+            logout() {
+                localStorage.removeItem('steamId');
+                localStorage.removeItem('steamNick');
+                this.currentUser = null;
+                this.updateUserUI();
+                this.loadForum();
+                this.loadMaps();
+                this.showAlert('forumAlerts', 'Вы вышли из аккаунта', 'success');
+            },
+
+            showHome() {
+                document.getElementById('home-container').style.display = 'block';
+                document.getElementById('content-pages').style.display = 'none';
+                document.getElementById('header').classList.remove('visible');
+            },
+
+            joinServer() {
+                document.getElementById('home-container').style.display = 'none';
+                document.getElementById('content-pages').style.display = 'block';
+                document.getElementById('header').classList.add('visible');
+                this.showPage('about');
+            },
+
+            showPage(name) {
+                document.querySelectorAll('#content-pages .page').forEach(p => p.classList.remove('active'));
+                document.getElementById(name).classList.add('active');
+
+                document.querySelectorAll('.nav-button').forEach(b => b.classList.remove('active'));
+                const buttons = { about: 0, forum: 1, maps: 2, skins: 3, rules: 4 };
+                if (buttons[name] !== undefined) document.querySelectorAll('.nav-button')[buttons[name]].classList.add('active');
+
+                if (name === 'forum') this.loadForum();
+                if (name === 'maps') this.loadMaps();
+                if (name === 'skins') this.loadSkins();
+            },
+
+            toggleAdmin() {
+                if (this.isAdmin) {
+                    this.isAdmin = false;
+                    document.getElementById('adminBtn').classList.remove('active');
+                    this.loadSkins();
+                    this.loadMaps();
+                } else {
+                    document.getElementById('adminModal').classList.add('active');
+                }
+            },
+
+            checkAdmin() {
+                const pwd = document.getElementById('adminPassword').value;
+                if (pwd === ADMIN_PASSWORD) {
+                    this.isAdmin = true;
+                    document.getElementById('adminBtn').classList.add('active');
+                    document.getElementById('adminPassword').value = '';
+                    document.getElementById('adminModal').classList.remove('active');
+                    this.loadSkins();
+                    this.loadMaps();
+                } else {
+                    this.showAlert('skinsAlerts', 'Неверный пароль', 'error');
+                }
+            },
+
+            closeAdminModal() {
+                document.getElementById('adminModal').classList.remove('active');
+                document.getElementById('adminPassword').value = '';
+            },
+
+            addMessage() {
+                if (!this.currentUser) {
+                    this.showAlert('forumAlerts', 'Вы должны быть авторизованы', 'error');
+                    return;
+                }
+
+                const text = document.getElementById('forumMessage').value.trim();
+                if (!text) { this.showAlert('forumAlerts', 'Напиши сообщение', 'error'); return; }
+
+                const messages = JSON.parse(localStorage.getItem('forum') || '[]');
+                messages.push({
+                    id: Date.now(),
+                    author: this.currentUser.steamNick,
+                    text: text,
+                    createdAt: new Date().toISOString()
+                });
+                localStorage.setItem('forum', JSON.stringify(messages));
+                document.getElementById('forumMessage').value = '';
+                this.showAlert('forumAlerts', 'Сообщение отправлено!', 'success');
+                this.loadForum();
+            },
+
+            loadForum() {
+                // Показать/скрыть форму в зависимости от авторизации
+                if (this.currentUser) {
+                    document.getElementById('forumLoginRequired').style.display = 'none';
+                    document.getElementById('forumContent').style.display = 'grid';
+                    document.getElementById('forumNickDisplay').value = this.currentUser.steamNick;
+                } else {
+                    document.getElementById('forumLoginRequired').style.display = 'block';
+                    document.getElementById('forumContent').style.display = 'none';
+                }
+
+                const messages = JSON.parse(localStorage.getItem('forum') || '[]').reverse();
+                document.getElementById('forumCount').textContent = messages.length;
+                const html = messages.map(msg => `
+                    <div class="message-card slide-up hover-lift">
+                        <div style="display: flex; justify-content: space-between;">
+                            <div style="flex: 1;">
+                                <div class="message-author">${this.esc(msg.author)}</div>
+                                <div class="message-text">${this.esc(msg.text)}</div>
+                                <div class="message-time">${new Date(msg.createdAt).toLocaleString('ru-RU')}</div>
+                            </div>
+                            ${this.isAdmin ? `<button class="delete-btn" onclick="app.deleteMessage(${msg.id})">Удалить</button>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+                document.getElementById('forumMessages').innerHTML = html || '<p style="color: #6b7280;">Нет сообщений</p>';
+            },
+
+            deleteMessage(id) {
+                const messages = JSON.parse(localStorage.getItem('forum') || '[]').filter(m => m.id !== id);
+                localStorage.setItem('forum', JSON.stringify(messages));
+                this.loadForum();
+            },
+
+            loadMaps() {
+                // Показать сообщение только если не авторизован
+                document.getElementById('mapsLoginRequired').style.display = (!this.currentUser && !this.isAdmin) ? 'block' : 'none';
+
+                // Показать форму добавления только для админа
+                document.getElementById('adminMapsForm').style.display = this.isAdmin ? 'block' : 'none';
+
+                const maps = JSON.parse(localStorage.getItem('maps') || '[]').sort((a, b) => b.votes - a.votes);
+                document.getElementById('mapsCount').textContent = maps.length;
+                const html = maps.map(map => `
+                    <div class="map-card slide-up hover-lift">
+                        ${map.image ? `<img src="${map.image}" class="map-image" style="width: 100%; height: 160px; object-fit: cover; border-radius: 12px 12px 0 0;">` : `<div class="map-image">Карта: ${this.esc(map.name)}</div>`}
+                        <div class="map-content">
+                            <div class="map-name">${this.esc(map.name)}</div>
+                            <div class="map-size">Размер: ${this.esc(map.size)}</div>
+                            <button class="vote-btn" ${this.votedMaps.has(map.id) ? 'disabled' : ''} onclick="app.voteMap(${map.id})">${this.votedMaps.has(map.id) ? '👍 Понравилось' : '👍 Лайк'}</button>
+                            <div class="vote-count glow-animation">${map.votes} лайков</div>
+                            ${this.isAdmin ? `<button class="delete-btn" style="float: none; width: 100%; margin-top: 12px;" onclick="app.deleteMap(${map.id})">Удалить</button>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+                document.getElementById('mapsList').innerHTML = html || '<p>Нет карт</p>';
+            },
+
+            addMap() {
+                const name = document.getElementById('mapName').value.trim();
+                const size = document.getElementById('mapSize').value.trim();
+                const imageInput = document.getElementById('mapImage');
+
+                if (!name || !size) {
+                    this.showAlert('mapsAlerts', 'Заполни название и размер', 'error');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const maps = JSON.parse(localStorage.getItem('maps') || '[]');
+                    maps.push({
+                        id: Date.now(),
+                        name: name,
+                        size: size,
+                        votes: 0,
+                        image: e.target.result
+                    });
+                    localStorage.setItem('maps', JSON.stringify(maps));
+
+                    document.getElementById('mapName').value = '';
+                    document.getElementById('mapSize').value = '';
+                    document.getElementById('mapImage').value = '';
+
+                    this.showAlert('mapsAlerts', 'Карта добавлена!', 'success');
+                    this.loadMaps();
+                };
+
+                if (imageInput.files[0]) {
+                    reader.readAsDataURL(imageInput.files[0]);
+                } else {
+                    const maps = JSON.parse(localStorage.getItem('maps') || '[]');
+                    maps.push({
+                        id: Date.now(),
+                        name: name,
+                        size: size,
+                        votes: 0,
+                        image: null
+                    });
+                    localStorage.setItem('maps', JSON.stringify(maps));
+
+                    document.getElementById('mapName').value = '';
+                    document.getElementById('mapSize').value = '';
+                    this.showAlert('mapsAlerts', 'Карта добавлена!', 'success');
+                    this.loadMaps();
+                }
+            },
+
+            voteMap(id) {
+                if (!this.currentUser) {
+                    this.showAlert('mapsAlerts', 'Войдите через Steam для голосования', 'error');
+                    this.showSteamLogin();
+                    return;
+                }
+
+                if (this.votedMaps.has(id)) { this.showAlert('mapsAlerts', 'Ты уже голосовал за эту карту', 'error'); return; }
+                const maps = JSON.parse(localStorage.getItem('maps') || '[]');
+                const map = maps.find(m => m.id === id);
+                if (map) {
+                    map.votes++;
+                    localStorage.setItem('maps', JSON.stringify(maps));
+                    this.votedMaps.add(id);
+                    localStorage.setItem('votedMaps', JSON.stringify([...this.votedMaps]));
+                    this.loadMaps();
+                }
+            },
+
+            deleteMap(id) {
+                const maps = JSON.parse(localStorage.getItem('maps') || '[]').filter(m => m.id !== id);
+                localStorage.setItem('maps', JSON.stringify(maps));
+                this.loadMaps();
+            },
+
+            addSkin() {
+                const username = document.getElementById('skinUsername').value.trim();
+                const link = document.getElementById('skinLink').value.trim();
+                if (!username || !link) { this.showAlert('skinsAlerts', 'Заполни все поля', 'error'); return; }
+                const skins = JSON.parse(localStorage.getItem('skins') || '[]');
+                skins.push({ id: Date.now(), username: username, steamLink: link, status: 'pending', comments: [], createdAt: new Date().toISOString() });
+                localStorage.setItem('skins', JSON.stringify(skins));
+                document.getElementById('skinUsername').value = '';
+                document.getElementById('skinLink').value = '';
+                this.showAlert('skinsAlerts', 'Скин добавлен!', 'success');
+                this.loadSkins();
+            },
+
+            loadSkins() {
+                const skins = JSON.parse(localStorage.getItem('skins') || '[]').reverse();
+                document.getElementById('skinsCount').textContent = skins.length;
+                const html = skins.map(skin => `
+                    <div class="skin-card ${skin.status} slide-up hover-lift">
+                        <div class="skin-header">
+                            <div>
+                                <div class="skin-username">${this.esc(skin.username)}</div>
+                                <a href="${this.esc(skin.steamLink)}" target="_blank" class="skin-link">${this.esc(skin.steamLink)}</a>
+                            </div>
+                            <span class="skin-status status-${skin.status}">${skin.status === 'approved' ? '✓ Одобрено' : skin.status === 'rejected' ? '✗ Отклонено' : '⏳ Ожидание'}</span>
+                        </div>
+                        ${this.isAdmin ? `
+                            <div class="admin-controls">
+                                <button class="approve-btn" onclick="app.approveSkin(${skin.id})">Одобрить</button>
+                                <button class="reject-btn" onclick="app.rejectSkin(${skin.id})">Отклонить</button>
+                                <button class="delete-btn" onclick="app.deleteSkin(${skin.id})" style="float: none; background: rgba(107,114,128,0.5); color: #d1d5db;">Удалить</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `).join('');
+                document.getElementById('skinsList').innerHTML = html || '<p>Нет скинов</p>';
+            },
+
+            approveSkin(id) {
+                const skins = JSON.parse(localStorage.getItem('skins') || '[]');
+                const skin = skins.find(s => s.id === id);
+                if (skin) { skin.status = 'approved'; localStorage.setItem('skins', JSON.stringify(skins)); this.loadSkins(); }
+            },
+
+            rejectSkin(id) {
+                const skins = JSON.parse(localStorage.getItem('skins') || '[]');
+                const skin = skins.find(s => s.id === id);
+                if (skin) { skin.status = 'rejected'; localStorage.setItem('skins', JSON.stringify(skins)); this.loadSkins(); }
+            },
+
+            deleteSkin(id) {
+                if (!confirm('Вы уверены?')) return;
+                const skins = JSON.parse(localStorage.getItem('skins') || '[]').filter(s => s.id !== id);
+                localStorage.setItem('skins', JSON.stringify(skins));
+                this.loadSkins();
+            },
+
+            showAlert(containerId, message, type) {
+                const container = document.getElementById(containerId);
+                const alert = document.createElement('div');
+                alert.className = `alert alert-${type}`;
+                alert.textContent = message;
+                container.appendChild(alert);
+                setTimeout(() => alert.remove(), 3000);
+            },
+
+            esc(text) {
+                const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+                return text.replace(/[&<>"']/g, m => map[m]);
+            }
+        };
+
+        app.init();
+    </script>
+</body>
+</html>
